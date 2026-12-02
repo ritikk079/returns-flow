@@ -1,0 +1,21 @@
+-- 05 Top causes of delay
+-- Question: what makes a return slow?
+--
+-- >>> Ritik writes this one himself first. Claude reviews it afterwards. <<<
+--
+-- Hints:
+-- 1. Start from the view return_times (has_issue = 0, finished_at IS NOT NULL).
+-- 2. Define "slow": total hours (received -> finished) above the P90 from 02.
+--    Tip: reuse the ROW_NUMBER / COUNT trick from 02 to find that number,
+--    or first just hard-code it after reading the 02 result.
+-- 3. For each possible cause, compare slow returns with all returns:
+--      merchant_id, reason, condition, and the week the return arrived
+--      (STRFTIME('%Y-%W', received_at)).
+--    A cause matters when its share among SLOW returns is much bigger
+--    than its share among ALL returns.
+-- 4. Also look at WHERE the time goes: for slow returns, which stage
+--    (received->checked, checked->decided, decided->done) is longest?
+-- 5. Output idea: cause_type, cause_value, slow_returns, share_of_slow_pct,
+--    share_of_all_pct, ratio (= share_of_slow / share_of_all). Sort by ratio.
+--
+-- Write your query below this line.
