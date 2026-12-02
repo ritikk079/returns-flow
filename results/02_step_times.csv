@@ -1,0 +1,5 @@
+stage,returns,median_hours,p90_hours,median_days,p90_days
+received -> checked,11583,29.9,143.5,1.2,6.0
+checked -> decided,11475,23.2,80.9,1.0,3.4
+decided -> restocked / written off,11422,18.9,32.6,0.8,1.4
+total: received -> done,11422,87.6,200.2,3.6,8.3

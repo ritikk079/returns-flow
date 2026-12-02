@@ -1,0 +1,11 @@
+product_id,merchant_name,category,units_sold,returns,return_rate_pct
+28,Merchant 11,fashion,79,35,44.3
+70,Merchant 02,fashion,96,42,43.8
+183,Merchant 05,fashion,116,47,40.5
+334,Merchant 08,fashion,144,57,39.6
+57,Merchant 11,fashion,132,52,39.4
+155,Merchant 05,fashion,214,83,38.8
+296,Merchant 02,fashion,266,103,38.7
+325,Merchant 03,fashion,195,72,36.9
+380,Merchant 11,fashion,133,49,36.8
+43,Merchant 18,fashion,195,70,35.9

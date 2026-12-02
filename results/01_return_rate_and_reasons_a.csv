@@ -1,0 +1,21 @@
+merchant_name,main_category,units_sold,returns,return_rate_pct,top_reason,top_reason_pct
+Merchant 02,fashion,3409,904,26.5,size_or_fit,49.7
+Merchant 05,fashion,2850,753,26.4,size_or_fit,46.6
+Merchant 11,fashion,5709,1442,25.3,size_or_fit,49.0
+Merchant 18,fashion,6221,1510,24.3,size_or_fit,49.3
+Merchant 12,shoes,6416,1419,22.1,size_or_fit,52.2
+Merchant 14,shoes,2732,565,20.7,size_or_fit,47.4
+Merchant 01,shoes,2315,476,20.6,size_or_fit,48.7
+Merchant 10,beauty,5824,703,12.1,size_or_fit,39.1
+Merchant 04,home,4607,510,11.1,size_or_fit,30.0
+Merchant 08,sports,3734,364,9.7,size_or_fit,26.6
+Merchant 13,electronics,5569,488,8.8,changed_mind,29.7
+Merchant 16,home,5175,447,8.6,size_or_fit,26.6
+Merchant 06,beauty,3792,314,8.3,size_or_fit,32.8
+Merchant 17,electronics,4591,353,7.7,defective,28.3
+Merchant 15,electronics,5641,425,7.5,changed_mind,27.5
+Merchant 20,home,5354,356,6.6,damaged_in_transit,27.5
+Merchant 19,beauty,5716,350,6.1,changed_mind,27.7
+Merchant 09,home,4113,242,5.9,damaged_in_transit,31.8
+Merchant 03,beauty,3964,221,5.6,changed_mind,25.3
+Merchant 07,beauty,3511,158,4.5,changed_mind,29.7
