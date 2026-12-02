@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Returns Flow dashboard (synthetic data)</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.10);
+    --s1: #2a78d6;
+    --s2: #eb6834;
+    --r1: #86b6ef; --r2: #3987e5; --r3: #1c5cab; --r4: #0d366b;
+    --hover: rgba(42, 120, 214, 0.08);
+    --sel: rgba(42, 120, 214, 0.14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #f0efec;
+      --ink-2: #c3c2b7;
+      --muted: #898781;
+      --grid: #2c2c2a;
+      --axis: #383835;
+      --border: rgba(255, 255, 255, 0.10);
+      --s1: #3987e5;
+      --s2: #d95926;
+      --r1: #184f95; --r2: #256abf; --r3: #3987e5; --r4: #86b6ef;
+      --hover: rgba(57, 135, 229, 0.12);
+      --sel: rgba(57, 135, 229, 0.22);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
+  .lede { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px;
+    border: 1px solid var(--border); color: var(--ink-2); background: var(--surface);
+  }
+  .filters {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+    margin: 20px 0 16px; padding: 12px 14px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 12px;
+  }
+  .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); }
+  select, button {
+    font: inherit; color: var(--ink); background: var(--page);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; min-width: 170px;
+  }
+  button { min-width: 0; cursor: pointer; }
+  button:hover { background: var(--hover); }
+  .note { font-size: 12px; color: var(--muted); margin-left: auto; align-self: center; }
+
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi .label { font-size: 12px; color: var(--ink-2); }
+  .kpi .value { font-size: 26px; font-weight: 650; margin-top: 2px; letter-spacing: -0.01em; }
+  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  h2 { font-size: 15px; margin: 0; }
+  .sub2 { font-size: 12.5px; color: var(--ink-2); margin: 2px 0 10px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .full { margin-top: 12px; }
+
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; align-items: center; gap: 8px; }
+  .step { background: var(--s1); color: #fff; border-radius: 10px; padding: 12px; text-align: center; }
+  .step b { display: block; font-size: 14px; }
+  .step span { font-size: 22px; font-weight: 650; }
+  .arrow { text-align: center; color: var(--ink-2); font-size: 12px; min-width: 92px; }
+  .arrow strong { display: block; font-size: 16px; color: var(--ink); }
+  .arrow::before { content: "→"; display: block; color: var(--axis); font-size: 20px; line-height: 1; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-2); margin-bottom: 6px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend i.line { height: 3px; border-radius: 2px; vertical-align: 3px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  svg text { fill: var(--muted); font-size: 11px; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+  th:first-child, td:first-child { text-align: left; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--hover); }
+  tbody tr.selected { background: var(--sel); }
+  td.barcell { width: 32%; }
+  .bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--s1); }
+  .bar.p90 { background: var(--s2); height: 6px; margin-top: 3px; }
+  .tablewrap { overflow-x: auto; }
+
+  #tip {
+    position: fixed; pointer-events: none; z-index: 10; display: none;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  }
+  #tip b { font-weight: 650; }
+  footer { margin-top: 20px; font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 760px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: 1fr; }
+    .arrow { padding: 2px 0; }
+    .arrow::before { content: "↓"; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .note { margin-left: 0; }
+    select { min-width: 140px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Returns Flow</h1>
+      <p class="lede">How long until a returned parcel can be sold again, where does it wait, and what does that cost?</p>
+    </div>
+    <span class="badge">Synthetic data, made for this project · Jan–Jun 2026</span>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filters">
+    <label>Merchant <select id="fMerchant"></select></label>
+    <label>Month received <select id="fMonth"></select></label>
+    <button id="reset" type="button">Reset</button>
+    <span class="note" id="dq"></span>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="Key numbers"></section>
+
+  <section class="card full">
+    <h2>From return to sellable again</h2>
+    <p class="sub2">Returns that reached each step, and the median time between steps (slowest 10% below)</p>
+    <div class="flow" id="flow"></div>
+  </section>
+
+  <section class="card full">
+    <h2>Backlog per day</h2>
+    <p class="sub2">Returns received but not yet restocked or written off, at the end of each day</p>
+    <div class="legend"><span><i class="line" style="background:var(--s1)"></i>All returns waiting</span><span><i class="line" style="background:var(--s2)"></i>Not yet checked</span></div>
+    <div id="backlog"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Value waiting at month end</h2>
+      <p class="sub2">Sale value of returns not yet restocked or written off, by age since received</p>
+      <div class="legend" id="ageLegend"></div>
+      <div id="value"></div>
+    </section>
+    <section class="card">
+      <h2>Why items come back</h2>
+      <p class="sub2">Share of returns by reason</p>
+      <div id="reasons"></div>
+    </section>
+  </div>
+
+  <section class="card full">
+    <h2>Slowest merchants</h2>
+    <p class="sub2">Days from received to restocked or written off. Bar = median, thin bar = slowest 10%. Click a row to filter.</p>
+    <div class="tablewrap"><table id="merchants"></table></div>
+  </section>
+
+  <footer>
+    All data is synthetic and was generated for this project; it describes no real company.
+    Times use clean returns only (returns with scan errors are left out). Median and P90 use the nearest-rank method, the same as the SQL.
+  </footer>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const D = /*__DATA__*/null;
+
+// ------------------------------------------------------------ helpers
+const DAY = 1440;                       // minutes per day
+const AGE_GROUPS = ["0-2 days", "3-7 days", "8-14 days", "15+ days"];
+const $ = (id) => document.getElementById(id);
+const fmtInt = (n) => n.toLocaleString("en-US");
+const fmtEur = (n) => "€" + (n >= 10000 ? Math.round(n / 1000) + "k" : fmtInt(Math.round(n)));
+const pretty = (s) => s.replace(/_/g, " ");
+const dayDate = (d) => new Date(Date.UTC(2026, 0, 1 + d));
+const fmtDay = (d) => dayDate(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const MONTH_NAMES = D.months.map((m) => new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }));
+
+// first and last day index of each month
+const MONTH_RANGE = D.months.map((m, i) => {
+  const start = Math.round((Date.parse(m + "-01T00:00:00Z") - Date.parse(D.start + "T00:00:00Z")) / 864e5);
+  const next = i + 1 < D.months.length
+    ? Math.round((Date.parse(D.months[i + 1] + "-01T00:00:00Z") - Date.parse(D.start + "T00:00:00Z")) / 864e5)
+    : D.days;
+  return [start, next - 1];
+});
+const monthOfDay = (d) => MONTH_RANGE.findIndex(([a, b]) => d >= a && d <= b);
+
+// nearest-rank percentile, same rule as the SQL: first value whose rank >= p * n
+function percentile(sorted, p) {
+  if (!sorted.length) return null;
+  return sorted[Math.ceil(p * sorted.length - 1e-9) - 1];
+}
+const median = (a) => percentile(a, 0.5);
+
+// row fields
+const M = 0, REC = 1, CHK = 2, DEC = 3, FIN = 4, REASON = 5, COND = 6, OUT = 7, PRICE = 8;
+
+// ------------------------------------------------------------ state + filters
+const state = { merchant: -1, month: -1 };
+
+function setupFilters() {
+  const fm = $("fMerchant"), fmo = $("fMonth");
+  fm.innerHTML = `<option value="-1">All merchants</option>` +
+    D.merchants.map((n, i) => `<option value="${i}">${n}</option>`).join("");
+  fmo.innerHTML = `<option value="-1">All months</option>` +
+    MONTH_NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join("");
+  fm.onchange = () => { state.merchant = +fm.value; render(); };
+  fmo.onchange = () => { state.month = +fmo.value; render(); };
+  $("reset").onclick = () => { state.merchant = -1; state.month = -1; fm.value = -1; fmo.value = -1; render(); };
+  $("dq").textContent = `Data checks: ${D.returnsFlagged} of ${fmtInt(D.rows.length + D.returnsFlagged)} returns had scan errors and are left out of the times`;
+}
+
+// ------------------------------------------------------------ calculations (tests.py mirrors these)
+function stepHours(rows) {
+  const s = { check: [], decide: [], finish: [], total: [] };
+  for (const r of rows) {
+    if (r[CHK] !== null) s.check.push((r[CHK] - r[REC]) / 60);
+    if (r[DEC] !== null) s.decide.push((r[DEC] - r[CHK]) / 60);
+    if (r[FIN] !== null) { s.finish.push((r[FIN] - r[DEC]) / 60); s.total.push((r[FIN] - r[REC]) / 60); }
+  }
+  for (const k in s) s[k].sort((a, b) => a - b);
+  return s;
+}
+
+function backlogSeries(rows) {
+  const came = new Array(D.days).fill(0), fin = new Array(D.days).fill(0), chk = new Array(D.days).fill(0);
+  for (const r of rows) {
+    came[Math.floor(r[REC] / DAY)]++;
+    if (r[FIN] !== null) fin[Math.floor(r[FIN] / DAY)]++;
+    if (r[CHK] !== null) chk[Math.floor(r[CHK] / DAY)]++;
+  }
+  const backlog = [], unchecked = [];
+  let b = 0, u = 0;
+  for (let d = 0; d < D.days; d++) {
+    b += came[d] - fin[d]; u += came[d] - chk[d];
+    backlog.push(b); unchecked.push(u);
+  }
+  return { came, fin, backlog, unchecked };
+}
+
+function waitingAt(rows, d) {
+  // returns waiting at the end of day d, by age group: [items, value]
+  const end = (d + 1) * DAY;
+  const g = AGE_GROUPS.map(() => [0, 0]);
+  for (const r of rows) {
+    if (r[REC] < end && (r[FIN] === null || r[FIN] >= end)) {
+      const age = (end - r[REC]) / DAY;
+      const i = age < 3 ? 0 : age < 8 ? 1 : age < 15 ? 2 : 3;
+      g[i][0]++; g[i][1] += r[PRICE];
+    }
+  }
+  return g;
+}
+
+const inMonth = (r, mo) => mo < 0 || monthOfDay(Math.floor(r[REC] / DAY)) === mo;
+const sumMonths = (arr, mo) => mo < 0 ? arr.reduce((a, b) => a + b, 0) : arr[mo];
+
+// ------------------------------------------------------------ tooltip
+const tip = $("tip");
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(window.innerWidth - w - 8, x + 14) + "px";
+  tip.style.top = Math.max(8, y - h - 10) + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+
+// ------------------------------------------------------------ render
+function render() {
+  const rowsM = state.merchant < 0 ? D.rows : D.rows.filter((r) => r[M] === state.merchant);
+  const rowsF = rowsM.filter((r) => inMonth(r, state.month));
+  const merchantsSel = state.merchant < 0 ? D.merchants.map((_, i) => i) : [state.merchant];
+
+  renderKpis(rowsM, rowsF, merchantsSel);
+  renderFlow(rowsF);
+  renderBacklog(rowsM);
+  renderValue(rowsM);
+  renderReasons(rowsF);
+  renderMerchants();
+}
+
+function renderKpis(rowsM, rowsF, merchantsSel) {
+  const returns = merchantsSel.reduce((a, m) => a + sumMonths(D.returnsAll[m], state.month), 0);
+  const sold = merchantsSel.reduce((a, m) => a + sumMonths(D.sales[m], state.month), 0);
+  const h = stepHours(rowsF);
+  const finished = rowsF.filter((r) => r[OUT] !== null);
+  const restocked = finished.filter((r) => r[OUT] === 0).length;
+  const lastDay = state.month < 0 ? D.days - 1 : MONTH_RANGE[state.month][1];
+  const waiting = waitingAt(rowsM, lastDay);
+  const waitVal = waiting.reduce((a, g) => a + g[1], 0);
+  const waitN = waiting.reduce((a, g) => a + g[0], 0);
+  const bl = backlogSeries(rowsM);
+  const [a, b] = state.month < 0 ? [0, D.days - 1] : MONTH_RANGE[state.month];
+  let peak = a;
+  for (let d = a; d <= b; d++) if (bl.backlog[d] > bl.backlog[peak]) peak = d;
+
+  const med = median(h.total), p90 = percentile(h.total, 0.9);
+  const cards = [
+    ["Returns", fmtInt(returns), `${fmtInt(sold)} units sold`],
+    ["Return rate", sold ? (100 * returns / sold).toFixed(1) + "%" : "–", "returns ÷ units sold"],
+    ["Median time to done", med === null ? "–" : (med / 24).toFixed(1) + " d", p90 === null ? "" : `slowest 10%: ${(p90 / 24).toFixed(1)}+ d`],
+    ["Restocked", finished.length ? (100 * restocked / finished.length).toFixed(0) + "%" : "–", `${fmtInt(finished.length - restocked)} written off`],
+    ["Peak backlog", fmtInt(bl.backlog[peak]), `on ${fmtDay(peak)}`],
+    ["Value waiting", fmtEur(waitVal), `${fmtInt(waitN)} items on ${fmtDay(lastDay)}`],
+  ];
+  $("kpis").innerHTML = cards.map(([l, v, s]) =>
+    `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${s}</div></div>`).join("");
+}
+
+function renderFlow(rows) {
+  const h = stepHours(rows);
+  const counts = [rows.length, h.check.length, h.decide.length, h.finish.length];
+  const names = ["Received", "Checked", "Decided", "Restocked / written off"];
+  const gaps = [h.check, h.decide, h.finish];
+  const d = (x) => x === null ? "–" : (x / 24).toFixed(1) + " d";
+  let html = "";
+  names.forEach((n, i) => {
+    html += `<div class="step"><b>${n}</b><span>${fmtInt(counts[i])}</span></div>`;
+    if (i < 3) html += `<div class="arrow"><strong>${d(median(gaps[i]))}</strong>slowest 10%: ${d(percentile(gaps[i], 0.9))}</div>`;
+  });
+  $("flow").innerHTML = html;
+}
+
+function renderBacklog(rowsM) {
+  const el = $("backlog");
+  const s = backlogSeries(rowsM);
+  const [a, b] = state.month < 0 ? [0, D.days - 1] : MONTH_RANGE[state.month];
+  const W = Math.max(300, el.clientWidth), H = 260, L = 44, R = 12, T = 10, B = 26;
+  const maxY = Math.max(10, ...s.backlog.slice(a, b + 1)) * 1.1;
+  const x = (d) => L + (b === a ? 0 : (d - a) / (b - a)) * (W - L - R);
+  const y = (v) => T + (1 - v / maxY) * (H - T - B);
+  const ticks = niceTicks(maxY);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Backlog per day">`;
+  for (const t of ticks) svg += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${fmtInt(t)}</text>`;
+  svg += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)"/>`;
+  // x labels: month starts (or every 7 days inside one month)
+  const xt = state.month < 0 ? MONTH_RANGE.map((r) => r[0]) : range(a, b + 1).filter((d) => (d - a) % 7 === 0);
+  for (const d of xt) svg += `<text x="${x(d)}" y="${H - 6}" text-anchor="middle">${state.month < 0 ? MONTH_NAMES[monthOfDay(d)].slice(0, 3) : fmtDay(d)}</text>`;
+  const path = (arr) => range(a, b + 1).map((d, i) => `${i ? "L" : "M"}${x(d).toFixed(1)},${y(arr[d]).toFixed(1)}`).join("");
+  svg += `<path d="${path(s.unchecked)}" fill="none" stroke="var(--s2)" stroke-width="2"/>`;
+  svg += `<path d="${path(s.backlog)}" fill="none" stroke="var(--s1)" stroke-width="2"/>`;
+  svg += `<line id="xh" y1="${T}" y2="${H - B}" stroke="var(--axis)" visibility="hidden"/>`;
+  svg += `<circle id="d1" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`;
+  svg += `<circle id="d2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`;
+  svg += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/></svg>`;
+  el.innerHTML = svg;
+
+  const hit = el.querySelector("#hit"), xh = el.querySelector("#xh"), d1 = el.querySelector("#d1"), d2 = el.querySelector("#d2");
+  const move = (ev) => {
+    const box = el.querySelector("svg").getBoundingClientRect();
+    const px = (ev.clientX - box.left) * (W / box.width);
+    const d = Math.max(a, Math.min(b, Math.round(a + (px - L) / (W - L - R) * (b - a))));
+    for (const [n, v] of [[xh, null], [d1, s.backlog[d]], [d2, s.unchecked[d]]]) {
+      n.setAttribute("visibility", "visible");
+      if (v === null) { n.setAttribute("x1", x(d)); n.setAttribute("x2", x(d)); }
+      else { n.setAttribute("cx", x(d)); n.setAttribute("cy", y(v)); }
+    }
+    showTip(`<b>${fmtDay(d)}</b><br>Waiting: <b>${fmtInt(s.backlog[d])}</b><br>Not yet checked: <b>${fmtInt(s.unchecked[d])}</b><br>Came in: ${s.came[d]} · Finished: ${s.fin[d]}`, ev.clientX, ev.clientY);
+  };
+  hit.addEventListener("pointermove", move);
+  hit.addEventListener("pointerleave", () => { [xh, d1, d2].forEach((n) => n.setAttribute("visibility", "hidden")); hideTip(); });
+}
+
+function renderValue(rowsM) {
+  const el = $("value");
+  const snaps = MONTH_RANGE.map((r) => waitingAt(rowsM, r[1]));
+  const present = AGE_GROUPS.map((_, i) => snaps.some((g) => g[i][0] > 0));
+  const colors = ["var(--r1)", "var(--r2)", "var(--r3)", "var(--r4)"];
+  $("ageLegend").innerHTML = AGE_GROUPS.map((g, i) => present[i] ? `<span><i style="background:${colors[i]}"></i>${g}</span>` : "").join("");
+  const totals = snaps.map((g) => g.reduce((a, x) => a + x[1], 0));
+  const W = Math.max(280, el.clientWidth), H = 240, L = 44, R = 8, T = 18, B = 26;
+  const maxY = Math.max(1, ...totals) * 1.12;
+  const bw = (W - L - R) / snaps.length;
+  const y = (v) => T + (1 - v / maxY) * (H - T - B);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Value waiting at month end">`;
+  for (const t of niceTicks(maxY)) svg += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${fmtEur(t)}</text>`;
+  snaps.forEach((g, m) => {
+    const x0 = L + m * bw + bw * 0.2, w = bw * 0.6;
+    const faded = state.month >= 0 && state.month !== m ? ' opacity="0.35"' : "";
+    let acc = 0;
+    g.forEach(([n, v], i) => {
+      if (!v) return;
+      const top = y(acc + v), hgt = y(acc) - y(acc + v);
+      svg += `<rect x="${x0}" y="${top}" width="${w}" height="${Math.max(0, hgt - 1)}" fill="${colors[i]}"${faded}/>`;
+      acc += v;
+    });
+    svg += `<text x="${x0 + w / 2}" y="${y(totals[m]) - 5}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${fmtEur(totals[m])}</text>`;
+    svg += `<text x="${x0 + w / 2}" y="${H - 6}" text-anchor="middle">${MONTH_NAMES[m].slice(0, 3)}</text>`;
+    svg += `<rect x="${L + m * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-m="${m}" class="vh"/>`;
+  });
+  svg += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)"/></svg>`;
+  el.innerHTML = svg;
+  el.querySelectorAll(".vh").forEach((r) => {
+    r.addEventListener("pointermove", (ev) => {
+      const m = +r.dataset.m, g = snaps[m];
+      const lines = AGE_GROUPS.map((a, i) => g[i][0] ? `${a}: ${fmtInt(g[i][0])} items · ${fmtEur(g[i][1])}` : "").filter(Boolean).join("<br>");
+      showTip(`<b>${fmtDay(MONTH_RANGE[m][1])}</b> · ${fmtEur(totals[m])}<br>${lines || "nothing waiting"}`, ev.clientX, ev.clientY);
+    });
+    r.addEventListener("pointerleave", hideTip);
+  });
+}
+
+function renderReasons(rows) {
+  const el = $("reasons");
+  const counts = D.reasons.map((r, i) => [pretty(r), rows.filter((x) => x[REASON] === i).length]);
+  counts.sort((a, b) => b[1] - a[1]);
+  const total = rows.length || 1;
+  const max = Math.max(1, counts[0][1]);
+  el.innerHTML = `<table><tbody>` + counts.map(([n, c]) =>
+    `<tr title="${n}: ${fmtInt(c)} returns"><td>${n}</td><td class="barcell"><div class="bar" style="width:${(100 * c / max).toFixed(1)}%"></div></td><td>${(100 * c / total).toFixed(1)}%</td><td>${fmtInt(c)}</td></tr>`).join("") +
+    `</tbody></table>`;
+  el.querySelectorAll("tr").forEach((tr) => tr.style.cursor = "default");
+}
+
+function renderMerchants() {
+  const rowsMo = D.rows.filter((r) => inMonth(r, state.month));
+  const per = D.merchants.map((name, m) => {
+    const t = rowsMo.filter((r) => r[M] === m && r[FIN] !== null).map((r) => (r[FIN] - r[REC]) / 60).sort((a, b) => a - b);
+    const ret = sumMonths(D.returnsAll[m], state.month), sold = sumMonths(D.sales[m], state.month);
+    return { m, name, n: t.length, med: median(t), p90: percentile(t, 0.9), rate: sold ? 100 * ret / sold : 0 };
+  }).filter((x) => x.n > 0).sort((a, b) => b.med - a.med);
+  const max = Math.max(...per.map((x) => x.p90));
+  $("merchants").innerHTML =
+    `<thead><tr><th>Merchant</th><th class="barcell" style="text-align:left">Days to done</th><th>Median</th><th>Slowest 10%</th><th>Finished</th><th>Return rate</th></tr></thead><tbody>` +
+    per.map((x) => `<tr data-m="${x.m}" class="${x.m === state.merchant ? "selected" : ""}">
+      <td>${x.name}</td>
+      <td class="barcell"><div class="bar" style="width:${(100 * x.med / max).toFixed(1)}%"></div><div class="bar p90" style="width:${(100 * x.p90 / max).toFixed(1)}%"></div></td>
+      <td>${(x.med / 24).toFixed(1)} d</td><td>${(x.p90 / 24).toFixed(1)} d</td><td>${fmtInt(x.n)}</td><td>${x.rate.toFixed(1)}%</td></tr>`).join("") +
+    `</tbody>`;
+  $("merchants").querySelectorAll("tbody tr").forEach((tr) => tr.onclick = () => {
+    const m = +tr.dataset.m;
+    state.merchant = state.merchant === m ? -1 : m;
+    $("fMerchant").value = state.merchant;
+    render();
+  });
+}
+
+// ------------------------------------------------------------ small utilities
+function range(a, b) { const out = []; for (let i = a; i < b; i++) out.push(i); return out; }
+function niceTicks(max) {
+  const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw);
+  const out = []; for (let v = 0; v <= max; v += step) out.push(v); return out;
+}
+
+setupFilters();
+render();
+let resizeTimer;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
+</script>
+</body>
+</html>

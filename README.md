@@ -5,7 +5,7 @@
 
 **Question:** A returned parcel arrives. How long until it can be sold again, where does it wait, and what does that waiting cost?
 
-**Tools:** SQL (SQLite: CTEs, window functions, recursive CTE), Python (data generation, charts), matplotlib.
+**Tools:** SQL (SQLite: CTEs, window functions, recursive CTE, percentiles), Python (data generation, tests), matplotlib, HTML/JavaScript dashboard.
 
 ![From return to sellable again](images/01_flow.png)
 
@@ -15,21 +15,33 @@
 
 ![Backlog over time](images/02_backlog.png)
 
-**2. Inspection is where the slow tail is.** A typical return is checked within **1.2 days**, but the slowest 10% wait **6+ days**. End to end, the median is **3.6 days** and the slowest 10% take **8.3+ days**.
+**2. Inspection is where the slow tail is.** A typical return is checked within **1.2 days**, but the slowest 10% wait **6+ days**. End to end, the median is **3.6 days** and the slowest 10% take **8.3+ days**. For those slowest returns, waiting for inspection takes a median of **6.4 days**, against under 1 day for the rest.
 
 ![Time per step](images/03_step_times.png)
 
-**3. Waiting stock peaks at €76k.** At the end of March, **€76k** of goods were waiting to be restocked or written off, against **€12k–25k** in quiet months. Fashion and shoe merchants return **20–27%** of units sold, compared with **4–12%** for the others.
+**3. Slow returns come from peak weeks and four slow merchants.** Returns that arrived in the week of 30 March are **6.3×** more common among the slowest 10% than overall. Four merchants are **3–6×** over-represented, because they take days to decide what happens to a return. The reason or condition of the item matters much less (1.4× at most).
+
+![Delay causes](images/06_delay_causes.png)
+
+**4. Waiting stock peaks at €76k.** At the end of March, **€76k** of goods were waiting to be restocked or written off, against **€12k–25k** in quiet months. Fashion and shoe merchants return **20–27%** of units sold, compared with **4–12%** for the others.
 
 ![Value waiting](images/04_waiting_value.png)
 
 ![Return rate by merchant](images/05_return_rate.png)
 
+## Interactive dashboard
+
+[`dashboard.html`](dashboard.html) is one self-contained page: download it and open it in any browser, with no server and no internet needed. You can filter it by merchant and by month, hover over the charts for exact numbers, and click a merchant in the table to filter by that merchant. It also works on a phone.
+
+![Dashboard](images/00_dashboard.jpg)
+
 ## How it works
 
 ```
-generate_data.py  ->  returns.db  ->  sql/*.sql  ->  results/*.csv  ->  images/*.png
-   (synthetic data)                    (analysis)      (query output)     (charts)
+generate_data.py -> returns.db -> sql/*.sql -> results/*.csv -> images/*.png
+                         |
+                         +-> build_dashboard.py -> dashboard.html
+tests.py: data checks find every planted error, and the dashboard equals the SQL
 ```
 
 | Step | File | What it does |
@@ -37,9 +49,12 @@ generate_data.py  ->  returns.db  ->  sql/*.sql  ->  results/*.csv  ->  images/*
 | 1 | [`generate_data.py`](generate_data.py) | Builds 20 merchants, 400 products, 12,000 returns and ~47,000 scans (Jan–Jun 2026). Inspection can check 85 returns a day, first in first out, so backlog builds up on its own after busy weeks. It also plants 150 data errors on purpose and saves them to [`data/planted_errors.csv`](data/planted_errors.csv). |
 | 2 | [`sql/setup_views.sql`](sql/setup_views.sql) | Turns one-row-per-scan into one-row-per-return with four timestamps, and flags returns with data problems. |
 | 3 | [`sql/00_data_checks.sql`](sql/00_data_checks.sql) | Finds duplicate scans, missing scans and steps out of order. **Finds all 150 planted errors and nothing else.** |
-| 4 | [`sql/01`](sql/01_return_rate_and_reasons.sql) to [`sql/04`](sql/04_waiting_stock_value.sql) | Return rate and reasons, time per step (median and P90), daily backlog (running total), value of waiting stock by age. |
-| 5 | [`run_sql.py`](run_sql.py) | Runs every query and saves the results to [`results/`](results). |
-| 6 | [`make_charts.py`](make_charts.py) | Draws every chart from those results, so the charts always match the SQL. |
+| 4 | [`sql/01`](sql/01_return_rate_and_reasons.sql) – [`sql/04`](sql/04_waiting_stock_value.sql) | Return rate and reasons, time per step (median and P90), daily backlog (running total), value of waiting stock by age. |
+| 5 | [`sql/05_delay_causes.sql`](sql/05_delay_causes.sql) | What makes a return slow: compares how common each merchant, reason, condition and arrival week is among the slowest 10% versus all returns. |
+| 6 | [`run_sql.py`](run_sql.py) | Runs every query and saves the results to [`results/`](results). |
+| 7 | [`make_charts.py`](make_charts.py) | Draws every chart from those results, so the charts always match the SQL. |
+| 8 | [`build_dashboard.py`](build_dashboard.py) | Puts the clean data into [`dashboard_template.html`](dashboard_template.html) to make `dashboard.html`. |
+| 9 | [`tests.py`](tests.py) | 10 tests: every planted error found, no false alarms, and the dashboard's numbers (step times, daily backlog, waiting value, return rates) equal the SQL results. |
 
 ### The data model
 
@@ -62,6 +77,8 @@ pip install -r requirements.txt
 python generate_data.py     # creates returns.db and data/planted_errors.csv
 python run_sql.py           # runs all queries, saves results/
 python make_charts.py       # creates images/
+python build_dashboard.py   # creates dashboard.html
+python tests.py             # 10 tests, all should pass
 ```
 
 You can also open `returns.db` in any SQLite tool (for example DB Browser for SQLite) and run the files in `sql/` yourself. Run `sql/setup_views.sql` first.
@@ -72,9 +89,4 @@ You can also open `returns.db` in any SQLite tool (for example DB Browser for SQ
 - Value means the product's sale price. It ignores handling cost, the price falling while items wait, and storage space.
 - Inspection capacity is the same every working day. Real sites add shifts when they get busy.
 - Returns with data errors (150 of 12,000) are left out of the time and backlog analysis.
-
-## Still to come
-
-- `sql/05_delay_causes.sql`: what makes a return slow (merchant, reason, condition, arrival week)
-- `dashboard.html`: one interactive page with filters by merchant and month, which opens without a server
-- `tests.py`: checks the planted errors are found and the dashboard numbers equal the SQL results
+- "Slow" is defined as the slowest 10% end to end. A different cut-off would give different ratios, though the same causes stand out.

@@ -236,6 +236,40 @@ def chart_return_rate():
     plt.close(fig)
 
 
+# ---------------------------------------------------------------- 6. delay causes
+def chart_delay_causes():
+    rows = read("05_delay_causes_a.csv")[:8]
+    rows.reverse()                                   # biggest at the top
+    kind = {"merchant": "Merchant", "arrival_week": "Arrived week of", "reason": "Reason",
+            "condition": "Condition"}
+
+    def label(r):
+        v = r["cause_value"]
+        if r["cause_type"] == "arrival_week":
+            v = date.fromisoformat(v).strftime("%d %b")
+        elif r["cause_type"] == "merchant":
+            v = v.replace("Merchant ", "")
+        return f"{kind[r['cause_type']]} {v.replace('_', ' ')}"
+
+    ratios = [float(r["ratio"]) for r in rows]
+    fig, ax = plt.subplots(figsize=(11, 4.6))
+    ax.barh([label(r) for r in rows], ratios, color=BLUE, height=0.62)
+    ax.axvline(1, color=INK_2, lw=1, ls=(0, (3, 3)))
+    ax.text(1.05, len(rows) - 0.45, "1× = no effect", fontsize=9, color=INK_2)
+    for i, r in enumerate(rows):
+        ax.text(ratios[i] + 0.08, i, f"{ratios[i]:.1f}×   ({r['share_of_slow_pct']}% of slow vs "
+                                     f"{r['share_of_all_pct']}% of all)", va="center", fontsize=9.5, color=INK_2)
+    ax.tick_params(axis="y", colors=INK, length=0, labelsize=10.5)
+    ax.grid(axis="y", visible=False)
+    ax.set_xlim(0, max(ratios) * 1.6)
+    ax.set_xlabel("How much more common among the slowest 10% than among all returns")
+    title(ax, "Slow returns come from peak weeks and four slow merchants",
+          "Causes over-represented among returns in the slowest 10% (received → done)")
+    footnote(fig)
+    fig.savefig(IMAGES / "06_delay_causes.png")
+    plt.close(fig)
+
+
 def main():
     if not RESULTS.exists():
         raise SystemExit("results/ not found. Run: python run_sql.py")
@@ -245,7 +279,8 @@ def main():
     chart_step_times()
     chart_waiting_value()
     chart_return_rate()
-    print(f"Wrote 5 charts to {IMAGES.name}/")
+    chart_delay_causes()
+    print(f"Wrote 6 charts to {IMAGES.name}/")
 
 
 if __name__ == "__main__":
