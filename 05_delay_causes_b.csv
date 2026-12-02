@@ -1,0 +1,7 @@
+grp,step,median_hours
+slow (top 10%),received -> checked,152.8
+slow (top 10%),checked -> decided,70.9
+slow (top 10%),decided -> done,22.5
+the rest,received -> checked,22.5
+the rest,checked -> decided,22.1
+the rest,decided -> done,18.5
