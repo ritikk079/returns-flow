@@ -1,5 +1,7 @@
 # Returns Flow: how long until a returned parcel can be sold again?
 
+**[Open the live dashboard](https://ritikk079.github.io/returns-flow/dashboard.html)** (runs in your browser, no download needed)
+
 > **All data in this project is synthetic.** It was generated for this project by [`generate_data.py`](generate_data.py) and describes no real company.
 > The idea comes from working in a fulfilment centre, where returned parcels wait in line before they can be sold again.
 
