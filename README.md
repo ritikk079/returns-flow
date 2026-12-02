@@ -1,0 +1,80 @@
+# Returns Flow: how long until a returned parcel can be sold again?
+
+> **All data in this project is synthetic.** It was generated for this project by [`generate_data.py`](generate_data.py) and describes no real company.
+> The idea comes from working in a fulfilment centre, where returned parcels wait in line before they can be sold again.
+
+**Question:** A returned parcel arrives. How long until it can be sold again, where does it wait, and what does that waiting cost?
+
+**Tools:** SQL (SQLite: CTEs, window functions, recursive CTE), Python (data generation, charts), matplotlib.
+
+![From return to sellable again](images/01_flow.png)
+
+## Key findings (on the synthetic data)
+
+**1. Backlog builds 1–3 weeks after each sales week.** The waiting pile reached **713 returns on 2 April**, after the March sales week, compared with about 100–170 in quiet weeks. Most of the backlog is returns that have not been checked yet.
+
+![Backlog over time](images/02_backlog.png)
+
+**2. Inspection is where the slow tail is.** A typical return is checked within **1.2 days**, but the slowest 10% wait **6+ days**. End to end, the median is **3.6 days** and the slowest 10% take **8.3+ days**.
+
+![Time per step](images/03_step_times.png)
+
+**3. Waiting stock peaks at €76k.** At the end of March, **€76k** of goods were waiting to be restocked or written off, against **€12k–25k** in quiet months. Fashion and shoe merchants return **20–27%** of units sold, compared with **4–12%** for the others.
+
+![Value waiting](images/04_waiting_value.png)
+
+![Return rate by merchant](images/05_return_rate.png)
+
+## How it works
+
+```
+generate_data.py  ->  returns.db  ->  sql/*.sql  ->  results/*.csv  ->  images/*.png
+   (synthetic data)                    (analysis)      (query output)     (charts)
+```
+
+| Step | File | What it does |
+|---|---|---|
+| 1 | [`generate_data.py`](generate_data.py) | Builds 20 merchants, 400 products, 12,000 returns and ~47,000 scans (Jan–Jun 2026). Inspection can check 85 returns a day, first in first out, so backlog builds up on its own after busy weeks. It also plants 150 data errors on purpose and saves them to [`data/planted_errors.csv`](data/planted_errors.csv). |
+| 2 | [`sql/setup_views.sql`](sql/setup_views.sql) | Turns one-row-per-scan into one-row-per-return with four timestamps, and flags returns with data problems. |
+| 3 | [`sql/00_data_checks.sql`](sql/00_data_checks.sql) | Finds duplicate scans, missing scans and steps out of order. **Finds all 150 planted errors and nothing else.** |
+| 4 | [`sql/01`](sql/01_return_rate_and_reasons.sql) to [`sql/04`](sql/04_waiting_stock_value.sql) | Return rate and reasons, time per step (median and P90), daily backlog (running total), value of waiting stock by age. |
+| 5 | [`run_sql.py`](run_sql.py) | Runs every query and saves the results to [`results/`](results). |
+| 6 | [`make_charts.py`](make_charts.py) | Draws every chart from those results, so the charts always match the SQL. |
+
+### The data model
+
+| Table | One row per | Key columns |
+|---|---|---|
+| `merchants` | merchant | merchant_id, main_category |
+| `products` | product | product_id, merchant_id, category, price |
+| `sales` | product and month | units_sold |
+| `returns` | return | product_id, reason, condition, outcome |
+| `scans` | scan | return_id, step, scanned_at |
+
+Each return should be scanned once at every step: `received → checked → decided → restocked_or_written_off`.
+
+## How to run
+
+Needs Python 3.10+. The data has a fixed seed, so you get exactly the same numbers.
+
+```bash
+pip install -r requirements.txt
+python generate_data.py     # creates returns.db and data/planted_errors.csv
+python run_sql.py           # runs all queries, saves results/
+python make_charts.py       # creates images/
+```
+
+You can also open `returns.db` in any SQLite tool (for example DB Browser for SQLite) and run the files in `sql/` yourself. Run `sql/setup_views.sql` first.
+
+## Limits
+
+- The data is made up. The patterns (peaks after sales, a capacity limit at inspection, slow merchants) were built into the generator, so the analysis shows that the queries **find** them. It does not prove they happen anywhere in real life.
+- Value means the product's sale price. It ignores handling cost, the price falling while items wait, and storage space.
+- Inspection capacity is the same every working day. Real sites add shifts when they get busy.
+- Returns with data errors (150 of 12,000) are left out of the time and backlog analysis.
+
+## Still to come
+
+- `sql/05_delay_causes.sql`: what makes a return slow (merchant, reason, condition, arrival week)
+- `dashboard.html`: one interactive page with filters by merchant and month, which opens without a server
+- `tests.py`: checks the planted errors are found and the dashboard numbers equal the SQL results
