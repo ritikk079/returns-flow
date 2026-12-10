@@ -25,7 +25,7 @@
 
 ![Delay causes](images/06_delay_causes.png)
 
-**4. Waiting stock peaks at €76k.** At the end of March, **€76k** of goods were waiting to be restocked or written off, against **€12k–25k** in quiet months. Fashion and shoe merchants return **20–27%** of units sold, compared with **4–12%** for the others.
+**4. Waiting stock peaks at €76k.** At the end of March, **€76k** of goods were waiting to be restocked or written off, against **€12k–25k** in quiet months. June ended with a smaller peak of **€49k**, after the 15 June sales week. Fashion and shoe merchants return **20–27%** of units sold, compared with **4–12%** for the others.
 
 ![Value waiting](images/04_waiting_value.png)
 
