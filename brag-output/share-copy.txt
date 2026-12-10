@@ -1,5 +1,0 @@
-When can a returned parcel be sold again? I built an SQL and Python project to find where returns wait.
-
-All the data is synthetic, generated for the project. In it, the median return takes 3.6 days end to end, the slowest 10% take 8.3 days or more, and the queue builds up at inspection after sales weeks.
-
-https://ritikk079.github.io/returns-flow/dashboard.html
